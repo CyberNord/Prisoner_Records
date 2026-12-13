@@ -1,0 +1,35 @@
+# AI agent instructions
+AGENTS.md
+
+# Internal development documentation
+docs/
+archiv/
+Spieletest_offen.md
+Spieletest_dev.md
+
+# Development tools
+tools/
+
+# IDE and workspace
+.vscode/
+*.code-workspace
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.old
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Build and distribution
+build/
+dist/
