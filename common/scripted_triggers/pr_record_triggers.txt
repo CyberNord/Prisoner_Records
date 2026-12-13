@@ -1,0 +1,9 @@
+﻿# Prisoner Records v0.2.0: display only a record consistent with native custody.
+pr_record_is_current_trigger = {
+    is_imprisoned = yes
+    has_variable = pr_schema_version
+    var:pr_schema_version = 1
+    exists = imprisoner
+    exists = var:pr_record_jailor
+    imprisoner = var:pr_record_jailor
+}

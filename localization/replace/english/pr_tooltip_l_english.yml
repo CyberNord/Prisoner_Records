@@ -1,0 +1,2 @@
+﻿l_english:
+ CHARACTER_IMPRISONED_TOOLTIP:0 "[imprisoned|E] by [Character.GetImprisonedBy.GetUIName][Character.Custom('pr_imprisonment_tooltip')]"

@@ -1,0 +1,41 @@
+﻿# Prisoner Records v0.2.0: no record means the original Vanilla tooltip only.
+pr_imprisonment_tooltip = {
+    type = character
+    text = {
+        trigger = {
+            OR = {
+                is_imprisoned = no
+                NOT = { has_variable = pr_schema_version }
+            }
+        }
+        localization_key = pr_tooltip_empty
+    }
+    text = {
+        setup_scope = {
+            var:pr_cause_actor ?= { save_scope_as = pr_cause_actor }
+        }
+        trigger = {
+            pr_record_is_current_trigger = yes
+            var:pr_reason_code ?= flag:pr_arbitrary
+            exists = var:pr_cause_actor
+            exists = scope:pr_cause_actor
+        }
+        localization_key = pr_tooltip_arbitrary
+    }
+    text = {
+        setup_scope = {
+            var:pr_cause_actor ?= { save_scope_as = pr_cause_actor }
+        }
+        trigger = {
+            pr_record_is_current_trigger = yes
+            var:pr_reason_code ?= flag:pr_by_order
+            exists = var:pr_cause_actor
+            exists = scope:pr_cause_actor
+        }
+        localization_key = pr_tooltip_by_order
+    }
+    text = {
+        localization_key = pr_tooltip_unknown
+        fallback = yes
+    }
+}

@@ -1,6 +1,7 @@
-version="1.0.0"
+﻿version="0.2.0"
 tags={
 	"Utilities"
+	"1.21 'Florin'"
 }
 name="Prisoner Records"
-supported_version="1.21.1.1"
+supported_version="1.21.*"

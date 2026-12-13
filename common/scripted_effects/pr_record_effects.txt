@@ -1,0 +1,91 @@
+﻿# Prisoner Records v0.2.0: current episode only; all state belongs to the prisoner.
+pr_clear_record_effect = {
+    remove_variable = pr_schema_version
+    remove_variable = pr_reason_code
+    remove_variable = pr_source_code
+    remove_variable = pr_record_jailor
+    remove_variable = pr_cause_actor
+    remove_variable = pr_observed_date
+    # Keep the serial across releases so a same-day recapture has a new identity.
+}
+
+pr_clear_pending_effect = {
+    remove_variable = pr_pending_episode
+    remove_variable = pr_pending_jailor
+    remove_variable = pr_pending_actor
+    remove_variable = pr_pending_reason
+}
+
+pr_record_imprisonment_effect = {
+    pr_clear_record_effect = yes
+    if = {
+        limit = { NOT = { has_variable = pr_episode_serial } }
+        set_variable = { name = pr_episode_serial value = 0 }
+    }
+    change_variable = { name = pr_episode_serial add = 1 }
+    set_variable = { name = pr_schema_version value = 1 }
+    set_variable = { name = pr_observed_date value = current_date }
+    set_variable = { name = pr_reason_code value = flag:pr_unknown }
+    set_variable = { name = pr_source_code value = flag:pr_source_unknown }
+    if = {
+        limit = { exists = scope:imprisoner }
+        set_variable = { name = pr_record_jailor value = scope:imprisoner }
+        if = {
+            limit = {
+                has_variable = pr_pending_episode
+                var:pr_pending_episode = var:pr_episode_serial
+                exists = var:pr_pending_jailor
+                var:pr_pending_jailor = scope:imprisoner
+                exists = var:pr_pending_actor
+                OR = {
+                    var:pr_pending_reason ?= flag:pr_arbitrary
+                    var:pr_pending_reason ?= flag:pr_by_order
+                }
+            }
+            set_variable = { name = pr_source_code value = flag:pr_source_manual }
+            set_variable = { name = pr_cause_actor value = var:pr_pending_actor }
+            set_variable = { name = pr_reason_code value = var:pr_pending_reason }
+        }
+    }
+    # Consume the transaction even when its actor/episode no longer matches.
+    pr_clear_pending_effect = yes
+}
+
+# Called at the start of imprison_interaction:on_accept, before rights can be consumed.
+pr_prepare_manual_capture_effect = {
+    scope:recipient = {
+        pr_clear_pending_effect = yes
+        if = {
+            limit = {
+                is_alive = yes
+                is_imprisoned = no
+                exists = scope:actor
+                exists = scope:puppet_or_actor
+            }
+            set_variable = { name = pr_pending_episode value = 0 }
+            if = {
+                limit = { has_variable = pr_episode_serial }
+                set_variable = { name = pr_pending_episode value = var:pr_episode_serial }
+            }
+            change_variable = { name = pr_pending_episode add = 1 }
+            set_variable = { name = pr_pending_jailor value = scope:puppet_or_actor }
+            set_variable = { name = pr_pending_actor value = scope:actor }
+            set_variable = { name = pr_pending_reason value = flag:pr_by_order }
+            # Mirror the unambiguous no-rights, non-war branch; delegated/minister
+            # actions retain the factual order label without asserting illegality.
+            if = {
+                limit = {
+                    scope:actor = scope:puppet_or_actor
+                    NOT = { scope:is_puppet_action ?= yes }
+                    NOT = { exists = scope:use_strife_not_tyranny }
+                    scope:puppet_or_actor = {
+                        NOT = { tgp_is_any_minister = yes }
+                        NOT = { has_imprisonment_reason = scope:recipient }
+                        NOT = { is_at_war_with = scope:recipient }
+                    }
+                }
+                set_variable = { name = pr_pending_reason value = flag:pr_arbitrary }
+            }
+        }
+    }
+}

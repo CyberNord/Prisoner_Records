@@ -1,0 +1,28 @@
+﻿# Prisoner Records v0.2.0: extend native lists without replacing their effects.
+on_imprison = { on_actions = { pr_on_imprison } }
+on_release_from_prison = { on_actions = { pr_on_release } }
+on_death = { on_actions = { pr_on_death } }
+
+pr_on_imprison = {
+    effect = { pr_record_imprisonment_effect = yes }
+}
+
+pr_on_release = {
+    effect = {
+        pr_clear_record_effect = yes
+        pr_clear_pending_effect = yes
+    }
+}
+
+pr_on_death = {
+    trigger = {
+        OR = {
+            has_variable = pr_schema_version
+            has_variable = pr_pending_episode
+        }
+    }
+    effect = {
+        pr_clear_record_effect = yes
+        pr_clear_pending_effect = yes
+    }
+}
