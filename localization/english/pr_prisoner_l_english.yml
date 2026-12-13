@@ -3,3 +3,4 @@
  pr_tooltip_unknown: "\nImprisoned for unknown reasons."
  pr_tooltip_arbitrary: "\nArbitrarily imprisoned by [pr_cause_actor.GetUIName]."
  pr_tooltip_by_order: "\nImprisoned by order of [pr_cause_actor.GetUIName]."
+ pr_tooltip_by_order_player: "\nImprisoned on your orders."

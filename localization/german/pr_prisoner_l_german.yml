@@ -3,3 +3,4 @@
  pr_tooltip_unknown: "\nAus unbekannten Gründen inhaftiert."
  pr_tooltip_arbitrary: "\nWillkürlich von [pr_cause_actor.GetUIName] inhaftiert."
  pr_tooltip_by_order: "\nAuf Befehl von [pr_cause_actor.GetUIName] inhaftiert."
+ pr_tooltip_by_order_player: "\nAuf Euren Befehl inhaftiert."

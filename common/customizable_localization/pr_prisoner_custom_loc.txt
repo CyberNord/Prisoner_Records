@@ -30,6 +30,18 @@ pr_imprisonment_tooltip = {
             pr_record_is_current_trigger = yes
             var:pr_reason_code ?= flag:pr_by_order
             exists = var:pr_cause_actor
+            var:pr_cause_actor = { is_local_player = yes }
+        }
+        localization_key = pr_tooltip_by_order_player
+    }
+    text = {
+        setup_scope = {
+            var:pr_cause_actor ?= { save_scope_as = pr_cause_actor }
+        }
+        trigger = {
+            pr_record_is_current_trigger = yes
+            var:pr_reason_code ?= flag:pr_by_order
+            exists = var:pr_cause_actor
             exists = scope:pr_cause_actor
         }
         localization_key = pr_tooltip_by_order
