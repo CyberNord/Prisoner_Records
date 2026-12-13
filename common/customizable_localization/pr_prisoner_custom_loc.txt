@@ -1,53 +1,177 @@
-﻿# Prisoner Records v0.2.0: no record means the original Vanilla tooltip only.
+﻿# Prisoner Records v0.3.0: optional context degrades without changing the saved cause.
 pr_imprisonment_tooltip = {
     type = character
+    text = { trigger = { OR = { is_imprisoned = no NOT = { has_variable = pr_schema_version } } } localization_key = pr_tooltip_empty }
     text = {
-        trigger = {
-            OR = {
-                is_imprisoned = no
-                NOT = { has_variable = pr_schema_version }
-            }
-        }
-        localization_key = pr_tooltip_empty
-    }
-    text = {
-        setup_scope = {
-            var:pr_cause_actor ?= { save_scope_as = pr_cause_actor }
-        }
-        trigger = {
-            pr_record_is_current_trigger = yes
-            var:pr_reason_code ?= flag:pr_arbitrary
-            exists = var:pr_cause_actor
-            exists = scope:pr_cause_actor
-        }
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_arbitrary exists = var:pr_cause_actor exists = scope:pr_cause_actor }
         localization_key = pr_tooltip_arbitrary
     }
     text = {
-        setup_scope = {
-            var:pr_cause_actor ?= { save_scope_as = pr_cause_actor }
-        }
-        trigger = {
-            pr_record_is_current_trigger = yes
-            var:pr_reason_code ?= flag:pr_by_order
-            exists = var:pr_cause_actor
-            var:pr_cause_actor = { is_local_player = yes }
-        }
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_by_order exists = var:pr_cause_actor var:pr_cause_actor = { is_local_player = yes } }
         localization_key = pr_tooltip_by_order_player
     }
     text = {
-        setup_scope = {
-            var:pr_cause_actor ?= { save_scope_as = pr_cause_actor }
-        }
-        trigger = {
-            pr_record_is_current_trigger = yes
-            var:pr_reason_code ?= flag:pr_by_order
-            exists = var:pr_cause_actor
-            exists = scope:pr_cause_actor
-        }
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_by_order exists = var:pr_cause_actor exists = scope:pr_cause_actor }
         localization_key = pr_tooltip_by_order
     }
     text = {
-        localization_key = pr_tooltip_unknown
-        fallback = yes
+        setup_scope = { var:pr_context_location ?= { save_scope_as = pr_context_location } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_battle exists = var:pr_context_location exists = scope:pr_context_location }
+        localization_key = pr_tooltip_battle_location
     }
+    text = {
+        setup_scope = { var:pr_context_location ?= { save_scope_as = pr_context_location } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_siege exists = var:pr_context_location exists = scope:pr_context_location }
+        localization_key = pr_tooltip_siege_location
+    }
+    text = {
+        setup_scope = { var:pr_context_location ?= { save_scope_as = pr_context_location } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_raid exists = var:pr_context_location exists = scope:pr_context_location }
+        localization_key = pr_tooltip_raid_location
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_pow  }
+        localization_key = pr_tooltip_pow
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_battle  }
+        localization_key = pr_tooltip_battle
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_siege  }
+        localization_key = pr_tooltip_siege
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_raid  }
+        localization_key = pr_tooltip_raid
+    }
+    text = {
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_rebellion exists = var:pr_cause_actor exists = scope:pr_cause_actor }
+        localization_key = pr_tooltip_rebellion
+    }
+    text = {
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_faction_leader exists = var:pr_cause_actor exists = scope:pr_cause_actor }
+        localization_key = pr_tooltip_faction_leader
+    }
+    text = {
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_faction_member exists = var:pr_cause_actor exists = scope:pr_cause_actor }
+        localization_key = pr_tooltip_faction_member
+    }
+    text = {
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_abducted exists = var:pr_cause_actor exists = scope:pr_cause_actor }
+        localization_key = pr_tooltip_abducted
+    }
+    text = {
+        setup_scope = { var:pr_context_target ?= { save_scope_as = pr_context_target } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_scheme_agent exists = var:pr_context_observer var:pr_context_observer = { is_local_player = yes } exists = var:pr_context_target exists = scope:pr_context_target }
+        localization_key = pr_tooltip_scheme_agent_target
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_scheme_agent exists = var:pr_context_observer var:pr_context_observer = { is_local_player = yes } }
+        localization_key = pr_tooltip_scheme_agent
+    }
+    text = {
+        setup_scope = { var:pr_cause_actor ?= { save_scope_as = pr_cause_actor } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_scheme_agent exists = var:pr_cause_actor exists = scope:pr_cause_actor }
+        localization_key = pr_tooltip_by_order
+    }
+    text = {
+        setup_scope = { var:pr_context_target ?= { save_scope_as = pr_context_target } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_murder exists = var:pr_context_target exists = scope:pr_context_target }
+        localization_key = pr_tooltip_murder_target
+    }
+    text = {
+        setup_scope = { var:pr_context_target ?= { save_scope_as = pr_context_target } }
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_attempted_murder exists = var:pr_context_target exists = scope:pr_context_target }
+        localization_key = pr_tooltip_attempted_murder_target
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_murder  }
+        localization_key = pr_tooltip_murder
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_attempted_murder  }
+        localization_key = pr_tooltip_attempted_murder
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_adultery  }
+        localization_key = pr_tooltip_adultery
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_fornication  }
+        localization_key = pr_tooltip_fornication
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_sodomy  }
+        localization_key = pr_tooltip_sodomy
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_witchcraft  }
+        localization_key = pr_tooltip_witchcraft
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_cannibalism  }
+        localization_key = pr_tooltip_cannibalism
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_deviancy  }
+        localization_key = pr_tooltip_deviancy
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_illicit_relationship  }
+        localization_key = pr_tooltip_illicit_relationship
+    }
+    text = {
+
+        trigger = { pr_record_is_current_trigger = yes var:pr_reason_code ?= flag:pr_theft  }
+        localization_key = pr_tooltip_theft
+    }
+    text = { localization_key = pr_tooltip_unknown fallback = yes }
+}
+pr_record_war = {
+    type = character
+    text = {
+        setup_scope = { var:pr_context_war ?= { save_scope_as = pr_context_war } }
+        trigger = { exists = var:pr_context_war exists = scope:pr_context_war }
+        localization_key = pr_war_context
+    }
+    text = { localization_key = pr_tooltip_empty fallback = yes }
+}
+pr_scheme_kind = {
+    type = character
+    text = { trigger = { var:pr_context_scheme ?= flag:pr_scheme_murder } localization_key = pr_scheme_murder }
+    text = { trigger = { var:pr_context_scheme ?= flag:pr_scheme_abduct } localization_key = pr_scheme_abduct }
+    text = { trigger = { var:pr_context_scheme ?= flag:pr_scheme_fabricate_hook } localization_key = pr_scheme_fabricate_hook }
+    text = { trigger = { var:pr_context_scheme ?= flag:pr_scheme_claim_throne } localization_key = pr_scheme_claim_throne }
+    text = { localization_key = pr_scheme_other fallback = yes }
+}
+pr_record_faction = {
+    type = character
+    text = { trigger = { var:pr_context_faction ?= flag:pr_faction_independence } localization_key = pr_faction_independence }
+    text = { trigger = { var:pr_context_faction ?= flag:pr_faction_liberty } localization_key = pr_faction_liberty }
+    text = { trigger = { var:pr_context_faction ?= flag:pr_faction_claimant } localization_key = pr_faction_claimant }
+    text = { trigger = { var:pr_context_faction ?= flag:pr_faction_populist } localization_key = pr_faction_populist }
+    text = { trigger = { var:pr_context_faction ?= flag:pr_faction_peasant } localization_key = pr_faction_peasant }
+    text = { localization_key = pr_tooltip_empty fallback = yes }
 }

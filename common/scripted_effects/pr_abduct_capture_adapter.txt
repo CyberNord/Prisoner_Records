@@ -1,0 +1,70 @@
+﻿# Prisoner Records v0.3.0: native behavior with episode-bound metadata only.
+
+abduct_success_effect = {
+	#Guelphs & Ghibellines
+	gg_involvement_scheme_effect = { STATE = success }
+	gg_triggered_catalyst_effect = {
+		ACTOR = scope:owner
+		RECIPIENT = scope:target
+		CATALYST = catalyst_attempt_abduct_opposite_party
+	}
+	scope:target = {
+		add_character_flag = {
+			flag = was_abducted_block_notification_event
+			days = 2
+		}
+		trigger_event = abduct_outcome.5001
+	}
+
+	if = {
+		limit = {
+			scope:target = {
+				is_ai = no
+			}
+		}
+		show_as_tooltip = {
+			abduction_rivalry_progress_effect = yes
+		}
+	}
+	else = {
+		abduction_rivalry_progress_effect = yes
+	}
+
+	# PR metadata begin
+	hidden_effect = {
+		pr_prepare_source_capture_effect = { pr_target = scope:target pr_jailor = scope:owner pr_reason = pr_abducted }
+
+	}
+	# PR metadata end
+	hard_imprison_character_effect = {
+		TARGET = scope:target
+		IMPRISONER = scope:owner
+	}
+	# PR metadata begin
+	hidden_effect = {
+		scope:target = { pr_clear_pending_effect = yes }
+	}
+	# PR metadata end
+
+	abduct_relatives_opinion_effect = {
+		VICTIM = scope:target
+		ABDUCTER = scope:owner
+	}
+
+	if = {
+		limit = {
+			exists = scope:owner.house
+			exists = scope:target.house
+		}
+		scope:owner.house = {
+			change_house_relation_effect = {
+				HOUSE = scope:target.house
+				VALUE = house_relation_damage_medium_value
+				REASON = abduction
+				CHAR = scope:owner
+				TARGET_CHAR = scope:target
+				TITLE = scope:dummy_gender
+			}
+		}
+	}
+}

@@ -1,0 +1,327 @@
+﻿# Prisoner Records v0.3.0: native behavior with episode-bound metadata only.
+namespace = adultery
+scripted_trigger adultery_4001_can_be_imprisoned_trigger = {
+	save_temporary_scope_as = imprisonment_check
+	root = { allowed_to_imprison_character_trigger = { CHARACTER = scope:imprisonment_check } }
+	trigger_if = {
+		limit = {
+			exists = scope:sex_partner
+			this = scope:sex_partner
+		}
+		NOT = { exists = scope:unsuccessful_sex_attempt }
+		sexual_activity_with_partner_is_criminal_in_rite_trigger = { PARTNER = scope:adultery_spouse RITE = root.rite }
+	}
+}
+
+adultery.4001 = {
+	id_override_priority = 1 #by Mathilda Bjarnehed
+	type = character_event
+	title = adultery.4001.t
+	desc = {
+		desc = adultery.4001.start.desc
+		first_valid = {
+			#Unsuccessful seduction attempt
+			triggered_desc = {
+				trigger = {
+					exists = scope:sex_partner
+					exists = scope:unsuccessful_sex_attempt
+				}
+				desc = {
+					desc = adultery.4001.unsuccessful_sex_attempt.desc
+					random_valid = {
+						desc = adultery.4001.fur.desc
+						desc = adultery.4001.laugh.desc
+						desc = adultery.4001.threw.desc
+					}
+				}
+			}
+			#Had sex with someone (known or unknown)
+			desc = {
+				#Who? Known, servant or commoner?
+				random_valid = {
+					triggered_desc = {
+						trigger = { exists = scope:sex_partner }
+						desc = adultery.4001.sex_partner.desc
+					}
+					triggered_desc = {
+						trigger = { NOT = { exists = scope:sex_partner } }
+						desc = adultery.4001.commoner.desc
+					}
+					triggered_desc = {
+						trigger = { NOT = { exists = scope:sex_partner } }
+						desc = adultery.4001.servant.desc
+					}
+				}
+				#Where? Or specify gender if a) unknown b) same gender as spouse and c) homosexuality isn't accepted/not gay/bi yourself
+				first_valid = {
+					triggered_desc = { #Homosexuality
+						trigger = {
+							NOT = { exists = scope:sex_partner }
+							scope:adultery_spouse = { sex_same_as = scope:unknown_sex_partner }
+							NOT = { rite = { rite_has_parameter = homosexuality_accepted } }
+							NOR = {
+								has_sexuality = homosexual
+								has_sexuality = bisexual
+							}
+						}
+						desc = adultery.4001.another_gender.desc
+					}
+					desc = { #Location
+						random_valid = {
+							desc = adultery.4001.bed.desc
+							triggered_desc = {
+								trigger = { scope:adultery_spouse = { is_female = yes } }
+								desc = adultery.4001.mare.desc
+							}
+							triggered_desc = {
+								trigger = { scope:adultery_spouse = { is_male = yes } }
+								desc = adultery.4001.stallion.desc
+							}
+							triggered_desc = {
+								trigger = { capital_province = { geographical_region = world_europe } }
+								desc = adultery.4001.deer.desc
+							}
+							triggered_desc = {
+								trigger = {
+									capital_province = {
+										OR = {
+											geographical_region = world_india
+											geographical_region = world_africa_west
+											geographical_region = world_africa_east
+										}
+									}
+								}
+								desc = adultery.4001.elephant.desc
+							}
+							desc = adultery.4001.desk.desc
+							desc = adultery.4001.alley.desc
+							desc = adultery.4001.table
+							desc = adultery.4001.kitchen.desc
+							desc = adultery.4001.privy.desc
+						}
+					}
+				}
+			}
+		}
+		desc = adultery.4001.end.desc
+	}
+
+	theme = marriage
+	left_portrait = scope:adultery_spouse
+	right_portrait = scope:sex_partner
+
+	immediate = {
+		play_music_cue = mx_cue_combat_stinger
+		show_as_tooltip = {
+			scope:adultery_spouse = {
+				add_adulterer_fornicator_trait_or_nothing_effect = yes
+				if = {
+					limit = {
+						OR = {
+							AND = {
+								exists = scope:sex_partner
+								relation_with_character_is_sodomy_in_my_or_lieges_rite_trigger = { CHARACTER = scope:sex_partner }
+							}
+							AND = {
+								exists = scope:unknown_sex_partner
+								relation_with_character_is_sodomy_in_my_or_lieges_rite_trigger = { CHARACTER = scope:unknown_sex_partner }
+							}
+						}
+					}
+					add_trait = sodomite
+				}
+				if = {
+					limit = {
+						exists = scope:sex_partner
+						relation_with_character_is_incestuous_in_my_or_lieges_rite_trigger = { CHARACTER = scope:sex_partner }
+					}
+					add_trait = incestuous
+				}
+			}
+		}
+	}
+
+	#Ok (not liege or above/not illegal)
+	option = {
+		trigger = {
+			NOR = {
+				scope:adultery_spouse = { adultery_4001_can_be_imprisoned_trigger = yes }
+				trigger_if = {
+					limit = { exists = scope:sex_partner }
+					scope:sex_partner = { adultery_4001_can_be_imprisoned_trigger = yes }
+				}
+			}
+		}
+		name = adultery.4001.a
+	}
+
+	#Liege or above: imprison
+	option = {
+		trigger = {
+			OR = {
+				scope:adultery_spouse = { adultery_4001_can_be_imprisoned_trigger = yes }
+				trigger_if = {
+					limit = { exists = scope:sex_partner }
+					scope:sex_partner = { adultery_4001_can_be_imprisoned_trigger = yes }
+				}
+			}
+		}
+
+		name = {
+			text = {
+				first_valid = {
+					#Only imprison spouse
+					triggered_desc = {
+						trigger = {
+							scope:adultery_spouse = { adultery_4001_can_be_imprisoned_trigger = yes }
+							OR = {
+								NOT = { exists = scope:sex_partner }
+								scope:sex_partner = { adultery_4001_can_be_imprisoned_trigger = no }
+							}
+						}
+						desc = adultery.4001.b
+					}
+					#You can imprison both/just the partner
+					desc = adultery.4001.b2
+				}
+			}
+		}
+
+		if = {
+			limit = {
+				scope:adultery_spouse = {
+					target_is_liege_or_above = root
+					is_imprisoned = no
+				}
+			}
+			# PR metadata begin
+			hidden_effect = {
+				pr_prepare_source_capture_effect = { pr_target = scope:adultery_spouse pr_jailor = root pr_reason = pr_illicit_relationship }
+				scope:adultery_spouse = { if = { limit = { has_variable = pr_pending_episode } pr_relationship_context_effect = yes } }
+
+			}
+			# PR metadata end
+			imprison_character_effect = {
+				TARGET = scope:adultery_spouse
+				IMPRISONER = root
+			}
+			# PR metadata begin
+			hidden_effect = {
+				scope:adultery_spouse = { pr_clear_pending_effect = yes }
+			}
+			# PR metadata end
+
+		}
+		if = {
+			limit = {
+				exists = scope:sex_partner
+				NOT = { exists = scope:unsuccessful_sex_attempt }
+				scope:sex_partner = {
+					target_is_liege_or_above = root
+					is_imprisoned = no
+					sexual_activity_with_partner_is_criminal_in_rite_trigger = { PARTNER = scope:adultery_spouse RITE = root.rite }
+				}
+			}
+			# PR metadata begin
+			hidden_effect = {
+				pr_prepare_source_capture_effect = { pr_target = scope:sex_partner pr_jailor = root pr_reason = pr_illicit_relationship }
+				scope:sex_partner = { if = { limit = { has_variable = pr_pending_episode } pr_relationship_context_effect = yes } }
+
+			}
+			# PR metadata end
+			imprison_character_effect = {
+				TARGET = scope:sex_partner
+				IMPRISONER = root
+			}
+			# PR metadata begin
+			hidden_effect = {
+				scope:sex_partner = { pr_clear_pending_effect = yes }
+			}
+			# PR metadata end
+
+		}
+
+		stress_and_fulfillment_impact = {
+			forgiving = minor_stress_impact_gain
+		}
+
+		ai_chance = {
+			base = 100
+			ai_value_modifier = {
+				ai_zeal = low_chance_impact_positive_ai_value
+			}
+			modifier = {
+				has_trait = zealous
+				add = 100
+			}
+			modifier = {
+				opinion = {
+					target = scope:adultery_spouse
+					value < 0
+				}
+				add = 100
+			}
+			modifier = {
+				OR = {
+					is_close_family_of = scope:adultery_spouse
+					has_relation_friend = scope:adultery_spouse
+				}
+				add = -100
+			}
+		}
+	}
+
+	#Liege or above: forgive
+	option = {
+		trigger = {
+			OR = {
+				scope:adultery_spouse = { adultery_4001_can_be_imprisoned_trigger = yes }
+				trigger_if = {
+					limit = { exists = scope:sex_partner }
+					scope:sex_partner = { adultery_4001_can_be_imprisoned_trigger = yes }
+				}
+			}
+		}
+		name = adultery.4001.c
+
+		reverse_add_opinion = {
+			target = scope:adultery_spouse
+			modifier = grateful_opinion
+			opinion = 20
+		}
+		if = {
+			limit = {
+				exists = scope:sex_partner
+				NOT = { exists = scope:unsuccessful_sex_attempt }
+				scope:sex_partner = { target_is_liege_or_above = root }
+			}
+			reverse_add_opinion = {
+				target = scope:sex_partner
+				modifier = grateful_opinion
+				opinion = 20
+			}
+		}
+
+		add_piety = medium_piety_loss
+
+		stress_and_fulfillment_impact = {
+			paranoid = medium_stress_impact_gain
+			vengeful = medium_stress_impact_gain
+		}
+
+		ai_chance = {
+			base = 10
+			ai_value_modifier = {
+				ai_compassion = low_chance_impact_positive_ai_value
+			}
+			modifier = {
+				has_trait = cynical
+				add = 100
+			}
+			modifier = {
+				scope:adultery_spouse = { is_ai = no }
+				add = 50
+			}
+		}
+	}
+}

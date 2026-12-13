@@ -1,0 +1,198 @@
+﻿# Prisoner Records v0.3.0: native behavior with episode-bound metadata only.
+namespace = combat_event
+scripted_trigger combat_event_1001_character_is_important_combatant = {
+	OR = {
+		this = scope:primary_combat_winner
+		this = scope:primary_combat_loser
+		is_heir_of = scope:primary_combat_winner
+		is_heir_of = scope:primary_combat_loser
+	}
+}
+
+combat_event.1002 = {
+	id_override_priority = 1
+	type = character_event
+	hidden = yes
+
+	immediate = {
+		# Initialize the variable we will use to keep track of how many relevant prisoners there are.
+		set_variable = {
+			name = num_other_relevant_captured_combatants
+			value = 0
+		}
+
+		# Re-order the combatant list based on who we care about the most.
+		ordered_in_list = {
+			list = prisoners_of_war
+			max = 99
+			check_range_bounds = no
+
+			order_by = {
+				value = captured_combatant_weights_for_root_participant
+			}
+
+			# Add the prisoners to a new list tailored to be more relevant to this character.
+			add_to_list = relevant_prisoners_of_war
+			root = {
+				change_variable = {
+					name = num_other_relevant_captured_combatants
+					add = 1
+				}
+			}
+
+			# Since we will send custom imprisonment events, block the default ones.
+			hidden_effect = {
+				if = {
+					limit = { is_alive = yes }
+					add_character_flag = {
+						flag = block_imprisonment_event
+						days = 1
+					}
+				}
+			}
+
+			# The first two prisoners on this list (i.e., the most important people to us) should be have their individual scopes saved for use in portraits & localization.
+			if = {
+				limit = {
+					NOT = { exists = scope:primary_prisoner }
+				}
+				save_scope_as = primary_prisoner
+			}
+			else_if = {
+				limit = {
+					NOT = { exists = scope:secondary_prisoner }
+				}
+				save_scope_as = secondary_prisoner
+			}
+		}
+
+		# Decrement the number of relevant captured combatants, to exclude the primary prisoner from the count (for localization).
+		change_variable = {
+			name = num_other_relevant_captured_combatants
+			add = -1
+		}
+
+		# Send a message telling us about the prisoners we have captured.
+		send_interface_message = {
+			type = event_captured_combatants_good
+			title = combat_event.1002.pow_message.t
+			desc = {
+				first_valid = {
+					# Only one relevant prisoner.
+					triggered_desc = {
+						trigger = {
+							var:num_other_relevant_captured_combatants = 0
+						}
+						desc = combat_event.1002.pow_message.desc.single
+					}
+					# Exactly two relevant prisoners.
+					triggered_desc = {
+						trigger = {
+							var:num_other_relevant_captured_combatants = 1
+						}
+						desc = combat_event.1002.pow_message.desc.double
+					}
+					# Three or more relevant prisoners.
+					desc = combat_event.1002.pow_message.desc.multiple
+				}
+				desc = combat_event.1002.pow_message.desc.end
+			}
+			tooltip = event_message_effect
+			left_icon = scope:primary_prisoner
+
+			# Imprison all prisoners of war
+			every_in_list = {
+				list = relevant_prisoners_of_war
+				limit = { is_alive = yes }
+
+				save_temporary_scope_as = this_prisoner
+				scope:combat_winner = {
+					if = {
+						limit = { scope:this_prisoner = { is_imprisoned = no } }
+						# PR metadata begin
+						hidden_effect = {
+							pr_prepare_source_capture_effect = { pr_target = scope:this_prisoner pr_jailor = scope:combat_winner pr_reason = pr_battle }
+							scope:this_prisoner = { if = { limit = { has_variable = pr_pending_episode } pr_battle_context_effect = yes } }
+
+						}
+						# PR metadata end
+						imprison = {
+							target = scope:this_prisoner
+							type = house_arrest
+						}
+						# PR metadata begin
+						hidden_effect = {
+							scope:this_prisoner = { pr_clear_pending_effect = yes }
+						}
+						# PR metadata end
+
+					}
+				}
+				hidden_effect = {
+					#######################
+					# If necessary, send toasts about the captured prisoner to the war leaders.
+
+					# Check if this prisoner is important enough (worth war score) that it is worth sending a toast about them in the first place.
+					if = {
+						limit = {
+							exists = scope:primary_combat_winner
+							exists = scope:primary_combat_loser
+
+							combat_event_1001_character_is_important_combatant = yes
+						}
+						save_scope_as = valuable_prisoner
+
+						# The imprisoner must be informed that they captured an important hostage.
+						scope:combat_winner = {
+							trigger_event = combat_event.1005
+						}
+
+						# The losing primary participant must be informed that they will/have lost warscore because a hostage was captured.
+						if = {
+							limit = {
+								# But not if they themselves are the prisoner! (they will get an event already upon being imprisoned).
+								scope:valuable_prisoner != scope:primary_combat_loser
+							}
+							scope:primary_combat_loser = {
+								trigger_event = combat_event.1006
+							}
+						}
+
+						# If the combat winner is different from the winning war leader, we also need to send a message to the war leader.
+						if = {
+							limit = {
+								scope:combat_winner != scope:primary_combat_winner
+							}
+							scope:primary_combat_winner = {
+								trigger_event = combat_event.1007
+							}
+						}
+					}
+				}
+			}
+			if = {
+				limit = {
+					scope:combat_winner = { is_in_army = yes }
+					any_in_list = {
+						list = relevant_prisoners_of_war
+						is_alive = yes
+						is_imprisoned_by = scope:combat_winner
+						has_relation_rival = scope:combat_winner
+					}
+				}
+				every_in_list = {
+					list = relevant_prisoners_of_war
+					limit = {
+						is_alive = yes
+						is_imprisoned_by = scope:combat_winner
+						has_relation_rival = scope:combat_winner
+					}
+					add_to_list = captured_rivals
+				}
+				scope:combat_winner = { trigger_event = bp1_yearly.8060 }
+			}
+		}
+
+		remove_variable = num_other_relevant_captured_combatants
+	}
+}

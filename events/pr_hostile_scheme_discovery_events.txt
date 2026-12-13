@@ -1,0 +1,244 @@
+﻿# Prisoner Records v0.3.0: native behavior with episode-bound metadata only.
+namespace = hostile_scheme_discovery
+scripted_effect forbid_agent_from_scheme_effect = {
+	scope:agent = {
+		forbid_from_scheme = scope:scheme
+		add_prestige = major_prestige_loss
+		add_stress = major_stress_gain
+		add_opinion = {
+			target = scope:target
+			modifier = accused_of_scheming_opinion
+		}
+	}
+}
+
+hostile_scheme_discovery.1001 = {
+	id_override_priority = 1
+	type = character_event
+	title = hostile_scheme_discovery.1001.t
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = {
+					scope:agent = {
+						OR = {
+							has_friendly_relationship_with_root_trigger = yes
+							is_close_family_of = root
+							is_consort_of = root
+						}
+					}
+				}
+				desc = {
+					first_valid = {
+						triggered_desc = {
+							trigger = {
+								scope:target = root
+							}
+							desc = {
+								first_valid = {
+									triggered_desc = {
+										trigger = {
+											exists = scope:spymaster
+											exists = cp:councillor_spymaster
+										}
+										desc = hostile_scheme_discovery.1001.close_relation
+									}
+									desc = hostile_scheme_discovery.1001.close_relation_no_spymaster
+								}
+							}
+						}
+						desc = {
+							first_valid = {
+								triggered_desc = {
+									trigger = {
+										exists = scope:spymaster
+										exists = cp:councillor_spymaster
+										scope:targeted_courtier = scope:spymaster
+									}
+									desc = hostile_scheme_discovery.1001.close_relation_spymaster_other_target
+								}
+								triggered_desc = {
+									trigger = {
+										exists = scope:spymaster
+										exists = cp:councillor_spymaster
+									}
+									desc = hostile_scheme_discovery.1001.close_relation_other_target
+								}
+								desc = hostile_scheme_discovery.1001.close_relation_no_spymaster_other_target
+							}
+						}
+					}
+				}
+			}
+			desc = {
+				first_valid = {
+					triggered_desc = {
+						trigger = {
+							scope:target = root
+						}
+						desc = {
+							first_valid = {
+								triggered_desc = {
+									trigger = {
+										exists = scope:spymaster
+										exists = cp:councillor_spymaster
+									}
+									desc = hostile_scheme_discovery.1001.desc
+								}
+								desc = hostile_scheme_discovery.1001.desc_no_spymaster
+							}
+						}
+					}
+					desc = {
+						first_valid = {
+							triggered_desc = {
+								trigger = {
+									exists = scope:spymaster
+									exists = cp:councillor_spymaster
+									scope:targeted_courtier = scope:spymaster
+								}
+								desc = hostile_scheme_discovery.1001.desc_other_target_spymaster
+							}
+							triggered_desc = {
+								trigger = {
+									exists = scope:spymaster
+									exists = cp:councillor_spymaster
+								}
+								desc = hostile_scheme_discovery.1001.desc_other_target
+							}
+							desc = hostile_scheme_discovery.1001.desc_no_spymaster_other_target
+						}
+					}
+				}
+			}
+		}
+	}
+	theme = generic_intrigue_scheme
+	left_portrait = scope:spymaster
+	lower_left_portrait = {
+		trigger = {
+			scope:targeted_courtier != scope:spymaster
+		}
+		character = scope:targeted_courtier
+		animation = shock
+	}
+	right_portrait = {
+		character = scope:agent
+		animation = fear
+	}
+
+	immediate = {
+		play_music_cue = "mx_cue_murder"
+		if = {
+			limit = {
+				scope:target != root
+			}
+			scope:target = { save_scope_as = targeted_courtier }
+		}
+	}
+
+	#Accuse and let go
+	option = {
+		name = hostile_scheme_discovery.1001.a
+		forbid_agent_from_scheme_effect = yes
+		save_scope_value_as = {
+			name = agent_treatment
+			value = flag:accused
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	#Accuse and imprison
+	option = {
+		name = hostile_scheme_discovery.1001.b
+		trigger = {
+			custom_tooltip = {
+				text = hostile_scheme_discovery.1001.b.tt_not_your_courtier_or_vassal
+				basic_allowed_to_imprison_character_trigger = {
+					CHARACTER = scope:agent
+				}
+			}
+			scope:agent = {
+				is_imprisoned = no
+			}
+		}
+		show_as_unavailable = { always = yes }
+		# PR metadata begin
+		hidden_effect = {
+			pr_prepare_source_capture_effect = { pr_target = scope:agent pr_jailor = root pr_reason = pr_scheme_agent }
+			scope:agent = { if = { limit = { has_variable = pr_pending_episode } pr_scheme_context_effect = yes } }
+		}
+		# PR metadata end
+
+		forbid_agent_from_scheme_effect = yes
+		rightfully_imprison_character_effect = { #Exposing scheme agent above will add opinion making the imprisonment rightful
+			TARGET = scope:agent
+			IMPRISONER = root
+		}
+		# PR metadata begin
+		hidden_effect = {
+			scope:agent = { pr_clear_pending_effect = yes }
+		}
+		# PR metadata end
+
+		save_scope_value_as = {
+			name = agent_treatment
+			value = flag:imprisoned
+		}
+		ai_chance = {
+			base = 100
+		}
+	}
+
+	#Let them go
+	option = {
+		name = hostile_scheme_discovery.1001.c
+		scope:scheme = {
+			expose_scheme_agent = scope:agent
+		}
+		scope:agent = {
+			add_character_flag = {
+				flag = free_to_scheme
+				days = 1825
+			}
+		}
+		if = {
+			limit = {
+				can_add_hook = {
+					target = scope:agent
+					type = suspicious_activity_hook
+				}
+			}
+			add_hook = {
+				type = suspicious_activity_hook
+				target = scope:agent
+			}
+		}
+		else = {
+			custom_tooltip = hostile_scheme_discovery.1001.c.tt
+			add_piety = miniscule_piety_gain
+		}
+
+		ai_chance = {
+			base = 20
+			modifier = {
+				add = 20
+				has_trait = forgiving
+			}
+		}
+	}
+
+	after = {
+		#If the agent has not been let go, send notification to scheme owner
+		if = {
+			limit = {
+				exists = scope:agent_treatment
+			}
+			scope:owner = {
+				trigger_event = hostile_scheme_discovery.3001
+			}
+		}
+	}
+}

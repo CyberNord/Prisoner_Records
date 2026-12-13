@@ -1,4 +1,5 @@
-﻿# Prisoner Records v0.2.0: metadata additions to imprison_interaction only.
+﻿# Prisoner Records v0.3.0: native behavior with episode-bound metadata only.
+
 imprison_interaction = {
 	interface_priority = 120
 	common_interaction = yes
@@ -332,7 +333,12 @@ imprison_interaction = {
 	}
 
 	on_accept = {
-		pr_prepare_manual_capture_effect = yes
+		# PR metadata begin
+		hidden_effect = {
+			pr_prepare_manual_capture_effect = yes
+		}
+		# PR metadata end
+
 		if = {
 			limit = { scope:is_puppet_action ?= yes }
 			scope:puppet_or_actor = {
@@ -439,7 +445,12 @@ imprison_interaction = {
 			TARGET = scope:recipient
 			IMPRISONER = scope:puppet_or_actor
 		}
-		scope:recipient = { pr_clear_pending_effect = yes }
+		# PR metadata begin
+		hidden_effect = {
+			scope:recipient = { pr_clear_pending_effect = yes }
+		}
+		# PR metadata end
+
 		# If they recently revoked your title, or asked for your excommunication, they become your rival
 		imprison_attempt_escalates_rivalry_effect = yes
 		scope:puppet_or_actor = {

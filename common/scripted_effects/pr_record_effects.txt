@@ -1,4 +1,4 @@
-﻿# Prisoner Records v0.2.0: current episode only; all state belongs to the prisoner.
+﻿# Prisoner Records v0.3.0: current custody episode; no retrospective classification.
 pr_clear_record_effect = {
     remove_variable = pr_schema_version
     remove_variable = pr_reason_code
@@ -6,24 +6,39 @@ pr_clear_record_effect = {
     remove_variable = pr_record_jailor
     remove_variable = pr_cause_actor
     remove_variable = pr_observed_date
-    # Keep the serial across releases so a same-day recapture has a new identity.
+    remove_variable = pr_context_location
+    remove_variable = pr_context_war
+    remove_variable = pr_context_target
+    remove_variable = pr_context_scheme
+    remove_variable = pr_context_faction
+    remove_variable = pr_context_observer
+    # Keep the serial across releases, including recapture on the same day.
 }
-
 pr_clear_pending_effect = {
     remove_variable = pr_pending_episode
     remove_variable = pr_pending_jailor
     remove_variable = pr_pending_actor
     remove_variable = pr_pending_reason
+    remove_variable = pr_pending_location
+    remove_variable = pr_pending_war
+    remove_variable = pr_pending_target
+    remove_variable = pr_pending_scheme
+    remove_variable = pr_pending_faction
+    remove_variable = pr_pending_observer
 }
-
+# A repeated native imprison call without release must not replace an active cause.
 pr_record_imprisonment_effect = {
-    pr_clear_record_effect = yes
     if = {
-        limit = { NOT = { has_variable = pr_episode_serial } }
-        set_variable = { name = pr_episode_serial value = 0 }
+        limit = { NOT = { pr_record_is_current_trigger = yes } }
+        pr_create_record_effect = yes
     }
+    pr_clear_pending_effect = yes
+}
+pr_create_record_effect = {
+    pr_clear_record_effect = yes
+    if = { limit = { NOT = { has_variable = pr_episode_serial } } set_variable = { name = pr_episode_serial value = 0 } }
     change_variable = { name = pr_episode_serial add = 1 }
-    set_variable = { name = pr_schema_version value = 1 }
+    set_variable = { name = pr_schema_version value = 2 }
     set_variable = { name = pr_observed_date value = current_date }
     set_variable = { name = pr_reason_code value = flag:pr_unknown }
     set_variable = { name = pr_source_code value = flag:pr_source_unknown }
@@ -37,42 +52,49 @@ pr_record_imprisonment_effect = {
                 exists = var:pr_pending_jailor
                 var:pr_pending_jailor = scope:imprisoner
                 exists = var:pr_pending_actor
-                OR = {
-                    var:pr_pending_reason ?= flag:pr_arbitrary
-                    var:pr_pending_reason ?= flag:pr_by_order
-                }
+                pr_pending_reason_supported_trigger = yes
             }
-            set_variable = { name = pr_source_code value = flag:pr_source_manual }
+            set_variable = { name = pr_source_code value = flag:pr_source_adapter }
             set_variable = { name = pr_cause_actor value = var:pr_pending_actor }
             set_variable = { name = pr_reason_code value = var:pr_pending_reason }
+            if = { limit = { OR = { var:pr_pending_reason = flag:pr_by_order var:pr_pending_reason = flag:pr_arbitrary } }
+                set_variable = { name = pr_source_code value = flag:pr_source_manual }
+            }
+            if = { limit = { exists = var:pr_pending_location } set_variable = { name = pr_context_location value = var:pr_pending_location } }
+            if = { limit = { exists = var:pr_pending_war } set_variable = { name = pr_context_war value = var:pr_pending_war } }
+            if = { limit = { exists = var:pr_pending_target } set_variable = { name = pr_context_target value = var:pr_pending_target } }
+            if = { limit = { has_variable = pr_pending_scheme } set_variable = { name = pr_context_scheme value = var:pr_pending_scheme } }
+            if = { limit = { has_variable = pr_pending_faction } set_variable = { name = pr_context_faction value = var:pr_pending_faction } }
+            if = { limit = { exists = var:pr_pending_observer } set_variable = { name = pr_context_observer value = var:pr_pending_observer } }
         }
     }
-    # Consume the transaction even when its actor/episode no longer matches.
-    pr_clear_pending_effect = yes
 }
-
-# Called at the start of imprison_interaction:on_accept, before rights can be consumed.
-pr_prepare_manual_capture_effect = {
-    scope:recipient = {
+pr_prepare_source_capture_effect = {
+    $pr_target$ ?= {
         pr_clear_pending_effect = yes
         if = {
-            limit = {
-                is_alive = yes
-                is_imprisoned = no
-                exists = scope:actor
-                exists = scope:puppet_or_actor
-            }
+            limit = { is_alive = yes is_imprisoned = no exists = $pr_jailor$ }
+            $pr_jailor$ = { save_scope_as = pr_capture_jailor }
             set_variable = { name = pr_pending_episode value = 0 }
-            if = {
-                limit = { has_variable = pr_episode_serial }
-                set_variable = { name = pr_pending_episode value = var:pr_episode_serial }
-            }
+            if = { limit = { has_variable = pr_episode_serial } set_variable = { name = pr_pending_episode value = var:pr_episode_serial } }
             change_variable = { name = pr_pending_episode add = 1 }
-            set_variable = { name = pr_pending_jailor value = scope:puppet_or_actor }
+            set_variable = { name = pr_pending_jailor value = scope:pr_capture_jailor }
+            set_variable = { name = pr_pending_actor value = scope:pr_capture_jailor }
+            set_variable = { name = pr_pending_reason value = flag:$pr_reason$ }
+        }
+    }
+}
+# Called before the accepted interaction can consume or otherwise change rights.
+pr_prepare_manual_capture_effect = {
+    scope:recipient ?= { pr_clear_pending_effect = yes }
+    if = {
+        limit = { exists = scope:recipient exists = scope:puppet_or_actor exists = scope:actor }
+        pr_prepare_source_capture_effect = { pr_target = scope:recipient pr_jailor = scope:puppet_or_actor pr_reason = pr_by_order }
+    }
+    scope:recipient ?= {
+        if = {
+            limit = { has_variable = pr_pending_episode exists = scope:actor }
             set_variable = { name = pr_pending_actor value = scope:actor }
-            set_variable = { name = pr_pending_reason value = flag:pr_by_order }
-            # Mirror the unambiguous no-rights, non-war branch; delegated/minister
-            # actions retain the factual order label without asserting illegality.
             if = {
                 limit = {
                     scope:actor = scope:puppet_or_actor
@@ -88,4 +110,103 @@ pr_prepare_manual_capture_effect = {
             }
         }
     }
+}
+pr_battle_context_effect = {
+    if = { limit = { exists = scope:combat_location } set_variable = { name = pr_pending_location value = scope:combat_location } }
+    else_if = { limit = { exists = scope:combat_war } set_variable = { name = pr_pending_reason value = flag:pr_pow } }
+    if = { limit = { exists = scope:combat_war } set_variable = { name = pr_pending_war value = scope:combat_war } }
+}
+pr_siege_context_effect = {
+    if = { limit = { exists = scope:barony.title_province } set_variable = { name = pr_pending_location value = scope:barony.title_province } }
+    if = { limit = { exists = scope:war } set_variable = { name = pr_pending_war value = scope:war } }
+}
+pr_raid_context_effect = {
+    if = { limit = { exists = scope:barony.title_province } set_variable = { name = pr_pending_location value = scope:barony.title_province } }
+}
+pr_victim_context_effect = {
+    if = { limit = { exists = scope:victim } set_variable = { name = pr_pending_target value = scope:victim } }
+}
+pr_doctrinal_context_effect = {
+    if = {
+        limit = {
+            NOT = { trait_is_criminal_in_rite_trigger = { TRAIT = trait:$pr_trait$ RITE = root.rite GENDER_CHARACTER = this } }
+        }
+        set_variable = { name = pr_pending_reason value = flag:pr_by_order }
+    }
+}
+# The source has already established an exposed criminal relationship. Ambiguous
+# combinations retain the broad causal label instead of selecting one offence.
+pr_relationship_context_effect = {
+    if = {
+        limit = {
+            NOT = {
+                OR = {
+                    AND = { has_trait = adulterer trait_is_criminal_in_rite_trigger = { TRAIT = trait:adulterer RITE = root.rite GENDER_CHARACTER = this } }
+                    AND = { has_trait = fornicator trait_is_criminal_in_rite_trigger = { TRAIT = trait:fornicator RITE = root.rite GENDER_CHARACTER = this } }
+                    AND = { has_trait = sodomite trait_is_criminal_in_rite_trigger = { TRAIT = trait:sodomite RITE = root.rite GENDER_CHARACTER = this } }
+                }
+            }
+        }
+        set_variable = { name = pr_pending_reason value = flag:pr_by_order }
+    }
+    else_if = {
+        limit = {
+            has_trait = adulterer
+            trait_is_criminal_in_rite_trigger = { TRAIT = trait:adulterer RITE = root.rite GENDER_CHARACTER = this }
+            NOT = { has_trait = fornicator }
+            NOT = { has_trait = sodomite }
+        }
+        set_variable = { name = pr_pending_reason value = flag:pr_adultery }
+    }
+    else_if = {
+        limit = {
+            has_trait = fornicator
+            trait_is_criminal_in_rite_trigger = { TRAIT = trait:fornicator RITE = root.rite GENDER_CHARACTER = this }
+            NOT = { has_trait = adulterer }
+            NOT = { has_trait = sodomite }
+        }
+        set_variable = { name = pr_pending_reason value = flag:pr_fornication }
+    }
+    else_if = {
+        limit = {
+            has_trait = sodomite
+            trait_is_criminal_in_rite_trigger = { TRAIT = trait:sodomite RITE = root.rite GENDER_CHARACTER = this }
+            NOT = { has_trait = adulterer }
+            NOT = { has_trait = fornicator }
+        }
+        set_variable = { name = pr_pending_reason value = flag:pr_sodomy }
+    }
+}
+pr_scheme_context_effect = {
+    set_variable = { name = pr_pending_observer value = var:pr_pending_jailor }
+    if = { limit = { exists = scope:target } set_variable = { name = pr_pending_target value = scope:target } }
+    if = {
+        limit = { exists = scope:scheme }
+        if = { limit = { scope:scheme = { scheme_type = murder } } set_variable = { name = pr_pending_scheme value = flag:pr_scheme_murder } }
+        else_if = { limit = { scope:scheme = { scheme_type = abduct } } set_variable = { name = pr_pending_scheme value = flag:pr_scheme_abduct } }
+        else_if = { limit = { scope:scheme = { scheme_type = fabricate_hook } } set_variable = { name = pr_pending_scheme value = flag:pr_scheme_fabricate_hook } }
+        else_if = { limit = { scope:scheme = { scheme_type = claim_throne } } set_variable = { name = pr_pending_scheme value = flag:pr_scheme_claim_throne } }
+    }
+}
+# Snapshot event-local membership before Vanilla dismantles the faction.
+pr_snapshot_faction_context_effect = {
+    scope:attacker.joined_faction ?= {
+        every_faction_member = { add_to_list = pr_revolt_members }
+        scope:attacker = { save_scope_as = pr_revolt_leader }
+        if = { limit = { faction_is_type = independence_faction } save_scope_value_as = { name = pr_revolt_type value = flag:pr_faction_independence } }
+        else_if = { limit = { faction_is_type = liberty_faction } save_scope_value_as = { name = pr_revolt_type value = flag:pr_faction_liberty } }
+        else_if = { limit = { faction_is_type = claimant_faction } save_scope_value_as = { name = pr_revolt_type value = flag:pr_faction_claimant } }
+        else_if = { limit = { faction_is_type = populist_faction } save_scope_value_as = { name = pr_revolt_type value = flag:pr_faction_populist } }
+        else_if = { limit = { faction_is_type = peasant_faction } save_scope_value_as = { name = pr_revolt_type value = flag:pr_faction_peasant } }
+    }
+    war = { save_scope_as = pr_revolt_war }
+}
+pr_faction_context_effect = {
+    if = {
+        limit = { is_in_list = pr_revolt_members }
+        set_variable = { name = pr_pending_reason value = flag:pr_faction_member }
+        if = { limit = { exists = scope:pr_revolt_leader this = scope:pr_revolt_leader } set_variable = { name = pr_pending_reason value = flag:pr_faction_leader } }
+    }
+    if = { limit = { exists = scope:pr_revolt_war } set_variable = { name = pr_pending_war value = scope:pr_revolt_war } }
+    if = { limit = { exists = scope:pr_revolt_type } set_variable = { name = pr_pending_faction value = scope:pr_revolt_type } }
 }

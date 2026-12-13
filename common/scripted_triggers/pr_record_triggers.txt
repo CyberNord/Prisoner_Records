@@ -1,9 +1,34 @@
-﻿# Prisoner Records v0.2.0: display only a record consistent with native custody.
+﻿# Prisoner Records v0.3.0: schemas 1 and 2 share custody identity.
 pr_record_is_current_trigger = {
     is_imprisoned = yes
     has_variable = pr_schema_version
-    var:pr_schema_version = 1
+    OR = { var:pr_schema_version = 1 var:pr_schema_version = 2 }
     exists = imprisoner
     exists = var:pr_record_jailor
     imprisoner = var:pr_record_jailor
+}
+pr_pending_reason_supported_trigger = {
+    OR = {
+        var:pr_pending_reason ?= flag:pr_arbitrary
+        var:pr_pending_reason ?= flag:pr_by_order
+        var:pr_pending_reason ?= flag:pr_pow
+        var:pr_pending_reason ?= flag:pr_battle
+        var:pr_pending_reason ?= flag:pr_siege
+        var:pr_pending_reason ?= flag:pr_raid
+        var:pr_pending_reason ?= flag:pr_rebellion
+        var:pr_pending_reason ?= flag:pr_faction_leader
+        var:pr_pending_reason ?= flag:pr_faction_member
+        var:pr_pending_reason ?= flag:pr_abducted
+        var:pr_pending_reason ?= flag:pr_scheme_agent
+        var:pr_pending_reason ?= flag:pr_murder
+        var:pr_pending_reason ?= flag:pr_attempted_murder
+        var:pr_pending_reason ?= flag:pr_adultery
+        var:pr_pending_reason ?= flag:pr_fornication
+        var:pr_pending_reason ?= flag:pr_sodomy
+        var:pr_pending_reason ?= flag:pr_cannibalism
+        var:pr_pending_reason ?= flag:pr_witchcraft
+        var:pr_pending_reason ?= flag:pr_deviancy
+        var:pr_pending_reason ?= flag:pr_illicit_relationship
+        var:pr_pending_reason ?= flag:pr_theft
+    }
 }
